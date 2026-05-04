@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>O-Level Static Electricity: Rules-Based Introduction</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: Arial, Helvetica, sans-serif; background:#0f172a; color:#f8fafc; }
+    .page { max-width:1280px; margin:0 auto; padding:24px; }
+    h1 { margin:0 0 8px; font-size:clamp(28px,4vw,46px); line-height:1.05; }
+    .subtitle { margin:0 0 18px; color:#cbd5e1; max-width:1000px; line-height:1.5; }
+    .layout { display:grid; grid-template-columns:minmax(0,2fr) minmax(340px,1fr); gap:20px; align-items:start; }
+    .panel { background:#111827; border:1px solid #334155; border-radius:18px; padding:18px; box-shadow:0 18px 40px rgba(0,0,0,.25); }
+    .tabs { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+    .tab { border:1px solid #334155; background:#020617; color:#cbd5e1; border-radius:999px; padding:10px 13px; font-weight:800; cursor:pointer; }
+    .tab.active { border-color:#38bdf8; background:rgba(56,189,248,.14); color:#e0f2fe; }
+    .canvas-wrap { width:100%; aspect-ratio:16/9; background:#020617; border:1px solid #334155; border-radius:16px; overflow:hidden; }
+    canvas { width:100%; height:100%; display:block; }
+    .note { margin-top:14px; background:rgba(30,41,59,.85); border:1px solid #334155; border-radius:14px; padding:14px; color:#dbeafe; line-height:1.45; }
+    .control { margin-bottom:18px; }
+    .control-header { display:flex; justify-content:space-between; gap:12px; margin-bottom:8px; font-weight:bold; }
+    .control-header span:last-child { color:#93c5fd; text-align:right; }
+    input[type="range"], select { width:100%; cursor:pointer; }
+    select { background:#020617; color:#f8fafc; border:1px solid #475569; border-radius:10px; padding:10px; font-weight:bold; }
+    .button-row { display:flex; gap:10px; flex-wrap:wrap; margin:12px 0 18px; }
+    button { border:1px solid #2563eb; background:#2563eb; color:white; border-radius:12px; padding:10px 14px; font-weight:bold; cursor:pointer; }
+    button.secondary { background:#1e293b; border-color:#475569; }
+    button.good { background:#166534; border-color:#22c55e; }
+    button:disabled { opacity:.55; cursor:not-allowed; }
+    .stats { display:grid; gap:8px; margin-top:12px; }
+    .stat-row { display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid #334155; }
+    .stat-row span:first-child { color:#cbd5e1; }
+    .stat-row span:last-child { font-weight:bold; text-align:right; }
+    .box, .quiz-box { background:#020617; border:1px solid #334155; border-radius:16px; padding:14px; margin-bottom:16px; }
+    .box strong, .quiz-title { color:#f8fafc; display:block; margin-bottom:7px; font-weight:900; }
+    .box span, .quiz-text, .small { color:#cbd5e1; line-height:1.45; font-size:14px; }
+    .quiz-title { font-size:18px; margin:0 0 8px; }
+    .quiz-text { margin:0 0 12px; }
+    .options { display:grid; gap:9px; }
+    .option { text-align:left; background:#0f172a; border:1px solid #334155; color:#e2e8f0; border-radius:12px; padding:10px 12px; line-height:1.35; cursor:pointer; }
+    .option.selected { border-color:#38bdf8; background:rgba(56,189,248,.12); }
+    .option.correct { border-color:#4ade80; background:rgba(74,222,128,.14); }
+    .option.wrong { border-color:#f87171; background:rgba(248,113,113,.14); }
+    .feedback { margin-top:12px; padding:12px; border-radius:12px; background:rgba(30,41,59,.85); border:1px solid #334155; color:#dbeafe; line-height:1.45; }
+    .pill-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+    .pill { background:#020617; border:1px solid #334155; border-radius:12px; padding:10px; color:#cbd5e1; font-size:13px; line-height:1.35; }
+    .pill strong { display:block; color:#f8fafc; margin-bottom:4px; }
+    .rule-list { margin:0; padding-left:18px; color:#cbd5e1; line-height:1.5; font-size:13px; }
+    .rule-list li { margin-bottom:6px; }
+    @media(max-width:950px){ .layout{grid-template-columns:1fr;} .pill-row{grid-template-columns:1fr;} }
+  </style>
+</head>
+<body>
+<main class="page">
+  <h1>O-Level Static Electricity: Rules-Based Simulations</h1>
+  <p class="subtitle">This version is built from explicit physics rules before animation. The visual model is intentionally simple, but it must not violate beginner-level static electricity: electrons move, protons/positive ions stay fixed, charge is conserved, like charges repel, opposite charges attract, and neutral conductors are attracted by induction.</p>
+
+  <section class="layout">
+    <div class="panel">
+      <div class="tabs">
+        <button class="tab active" data-tab="rules">0. Rules</button>
+        <button class="tab" data-tab="atom">1. Atom & charge</button>
+        <button class="tab" data-tab="friction">2. Charging by rubbing</button>
+        <button class="tab" data-tab="conductors">3. Conductors & induction</button>
+        <button class="tab" data-tab="quiz">4. Quick test</button>
+      </div>
+      <div class="canvas-wrap"><canvas id="staticCanvas"></canvas></div>
+      <div class="note" id="teachingNote">Start with the rules. These are the constraints the simulation is not allowed to break.</div>
+    </div>
+
+    <aside class="panel">
+      <div id="rulesControls">
+        <div class="box">
+          <strong>Development rules used before coding</strong>
+          <ol class="rule-list">
+            <li>Only electrons are allowed to move between objects in charging by friction.</li>
+            <li>Protons in atoms and positive ions in metals are fixed markers; they are not shown flowing.</li>
+            <li>Positive charge in a solid object means electron deficit, not moving positive particles.</li>
+            <li>Charge is conserved during rubbing: one object gains electrons and the other loses the same number.</li>
+            <li>Opposite net charges attract; like net charges repel.</li>
+            <li>A charged object attracts a neutral conductor because electrons redistribute inside the conductor.</li>
+            <li>For a conductor, mobile electrons are drawn on/near the surface, spread around the sphere with higher density on the correct side, not bundled in one clump.</li>
+            <li>Force arrows must match the interaction label: attraction arrows point toward each other; repulsion arrows point away.</li>
+          </ol>
+        </div>
+        <div class="box">
+          <strong>Development process</strong>
+          <span>Physics rules → visual rules → data functions → drawing functions → invariant tests → classroom labels. Open the browser console to see the self-tests pass.</span>
+        </div>
+      </div>
+
+      <div id="atomControls" style="display:none;">
+        <div class="quiz-box">
+          <h2 class="quiz-title">Atom model</h2>
+          <p class="quiz-text">A neutral atom has equal protons and electrons. Removing electrons makes it positive. Adding electrons makes it negative.</p>
+        </div>
+        <div class="control"><div class="control-header"><span>Protons</span><span id="protonLabel">4</span></div><input id="protonSlider" type="range" min="1" max="8" step="1" value="4"></div>
+        <div class="control"><div class="control-header"><span>Electrons</span><span id="electronLabel">4</span></div><input id="electronSlider" type="range" min="0" max="10" step="1" value="4"></div>
+        <div class="button-row"><button id="addElectronButton">Add electron</button><button class="secondary" id="removeElectronButton">Remove electron</button><button class="secondary" id="neutraliseAtomButton">Neutralise</button></div>
+        <div class="control"><div class="control-header"><span>Electric field</span><span id="fieldLabel">Off</span></div><select id="fieldSelect"><option value="off">Off</option><option value="on">On: + plate left, − plate right</option></select></div>
+      </div>
+
+      <div id="frictionControls" style="display:none;">
+        <div class="quiz-box"><h2 class="quiz-title">Charging by friction</h2><p class="quiz-text">Rubbing transfers electrons. The material gaining electrons becomes negative; the material losing electrons becomes positive.</p></div>
+        <div class="control"><div class="control-header"><span>Material pair</span><span id="pairLabel">Balloon + hair</span></div><select id="pairSelect"><option value="balloonHair">Balloon + hair</option><option value="plasticCloth">Plastic rod + cloth</option><option value="glassSilk">Glass rod + silk</option></select></div>
+        <div class="control"><div class="control-header"><span>Rubbing strength</span><span id="rubLabel">5</span></div><input id="rubSlider" type="range" min="0" max="10" step="1" value="5"></div>
+        <div class="button-row"><button id="rubButton">Rub once</button><button class="secondary" id="resetFrictionButton">Reset</button></div>
+      </div>
+
+      <div id="conductorControls" style="display:none;">
+        <div class="quiz-box"><h2 class="quiz-title">Conductors and induction</h2><p class="quiz-text">In a metal sphere, electrons are mobile. Positive metal ions are fixed in the lattice. A nearby charged sphere causes redistribution of mobile electrons.</p></div>
+        <div class="control"><div class="control-header"><span>Left sphere</span><span id="leftChargeLabel">Positive</span></div><select id="leftChargeSelect"><option value="positive">Positive</option><option value="negative">Negative</option></select></div>
+        <div class="control"><div class="control-header"><span>Right conductor</span><span id="rightChargeLabel">Neutral</span></div><select id="rightChargeSelect"><option value="neutral">Neutral conductor</option><option value="positive">Positive conductor</option><option value="negative">Negative conductor</option></select></div>
+        <div class="control"><div class="control-header"><span>Separation</span><span id="separationLabel">50%</span></div><input id="separationSlider" type="range" min="20" max="70" step="1" value="50"></div>
+        <div class="button-row"><button id="closerButton">Bring closer</button><button class="secondary" id="resetConductorButton">Reset</button></div>
+      </div>
+
+      <div id="quizControls" style="display:none;">
+        <div class="quiz-box">
+          <h2 class="quiz-title" id="questionTitle">Question 1</h2>
+          <p class="quiz-text" id="questionText"></p>
+          <div class="options" id="optionsBox"></div>
+          <div class="feedback" id="feedbackBox" style="display:none;"></div>
+        </div>
+        <div class="button-row"><button id="checkAnswerButton">Check answer</button><button class="secondary" id="nextQuestionButton">Next</button><button class="secondary" id="restartQuizButton">Restart</button></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat-row"><span>Net charge</span><span id="netChargeStat">—</span></div>
+        <div class="stat-row"><span>Charge state</span><span id="chargeStateStat">—</span></div>
+        <div class="stat-row"><span>Interaction</span><span id="interactionStat">—</span></div>
+        <div class="stat-row"><span>Score</span><span id="scoreStat">0 / 0</span></div>
+      </div>
+
+      <div class="pill-row">
+        <div class="pill"><strong>Beginner-safe wording</strong>Plus signs on a conductor mean electron deficit, not protons moving around.</div>
+        <div class="pill"><strong>Conductor rule</strong>Electrons redistribute over the metal surface; positive ions stay fixed inside.</div>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<script>
+'use strict';
+
+const canvas = document.getElementById('staticCanvas');
+const ctx = canvas.getContext('2d');
+const tabs = document.querySelectorAll('.tab');
+const teachingNote = document.getElementById('teachingNote');
+
+const panels = {
+  rules: document.getElementById('rulesControls'),
+  atom: document.getElementById('atomControls'),
+  friction: document.getElementById('frictionControls'),
+  conductors: document.getElementById('conductorControls'),
+  quiz: document.getElementById('quizControls')
+};
+
+const protonSlider = document.getElementById('protonSlider');
+const electronSlider = document.getElementById('electronSlider');
+const fieldSelect = document.getElementById('fieldSelect');
+const protonLabel = document.getElementById('protonLabel');
+const electronLabel = document.getElementById('electronLabel');
+const fieldLabel = document.getElementById('fieldLabel');
+const addElectronButton = document.getElementById('addElectronButton');
+const removeElectronButton = document.getElementById('removeElectronButton');
+const neutraliseAtomButton = document.getElementById('neutraliseAtomButton');
+
+const pairSelect = document.getElementById('pairSelect');
+const rubSlider = document.getElementById('rubSlider');
+const pairLabel = document.getElementById('pairLabel');
+const rubLabel = document.getElementById('rubLabel');
+const rubButton = document.getElementById('rubButton');
+const resetFrictionButton = document.getElementById('resetFrictionButton');
+
+const leftChargeSelect = document.getElementById('leftChargeSelect');
+const rightChargeSelect = document.getElementById('rightChargeSelect');
+const separationSlider = document.getElementById('separationSlider');
+const leftChargeLabel = document.getElementById('leftChargeLabel');
+const rightChargeLabel = document.getElementById('rightChargeLabel');
+const separationLabel = document.getElementById('separationLabel');
+const closerButton = document.getElementById('closerButton');
+const resetConductorButton = document.getElementById('resetConductorButton');
+
+const netChargeStat = document.getElementById('netChargeStat');
+const chargeStateStat = document.getElementById('chargeStateStat');
+const interactionStat = document.getElementById('interactionStat');
+const scoreStat = document.getElementById('scoreStat');
+
+const questionTitle = document.getElementById('questionTitle');
+const questionText = document.getElementById('questionText');
+const optionsBox = document.getElementById('optionsBox');
+const feedbackBox = document.getElementById('feedbackBox');
+const checkAnswerButton = document.getElementById('checkAnswerButton');
+const nextQuestionButton = document.getElementById('nextQuestionButton');
+const restartQuizButton = document.getElementById('restartQuizButton');
+
+const pairData = {
+  balloonHair: { label:'Balloon + hair', left:'Balloon', right:'Hair', direction:'rightToLeft', leftColor:'#38bdf8', rightColor:'#facc15', note:'Electrons move from hair to balloon. Balloon becomes negative; hair becomes positive.' },
+  plasticCloth: { label:'Plastic rod + cloth', left:'Plastic rod', right:'Cloth', direction:'rightToLeft', leftColor:'#4ade80', rightColor:'#fb923c', note:'Electrons move from cloth to plastic rod. Plastic becomes negative; cloth becomes positive.' },
+  glassSilk: { label:'Glass rod + silk', left:'Glass rod', right:'Silk', direction:'leftToRight', leftColor:'#c084fc', rightColor:'#e2e8f0', note:'Electrons move from glass to silk. Glass becomes positive; silk becomes negative.' }
+};
+
+const quizQuestions = [
+  { text:'A neutral atom loses two electrons. What charge does it have?', options:['−2','+2','0','It becomes a neutron'], answer:1, explanation:'Losing two negative electrons leaves a net charge of +2.' },
+  { text:'During charging by rubbing, which particles are transferred?', options:['Protons','Neutrons','Electrons','Whole nuclei'], answer:2, explanation:'Static charging by friction transfers electrons. Protons remain fixed in nuclei.' },
+  { text:'A balloon gains electrons from hair. What happens?', options:['Balloon positive, hair negative','Balloon negative, hair positive','Both become negative','Both remain neutral'], answer:1, explanation:'The balloon gains negative electrons and becomes negative. Hair loses electrons and becomes positive.' },
+  { text:'In a metal sphere near a positive charge, what moves?', options:['Positive ions move toward it','Electrons move toward it','Protons leave the metal','No charge exists in the metal'], answer:1, explanation:'Electrons are mobile in metals and are attracted toward the positive charge.' },
+  { text:'Why can a charged object attract a neutral conductor?', options:['Neutral objects contain no charges','The conductor becomes permanently radioactive','Charges redistribute inside the conductor','Gravity becomes stronger'], answer:2, explanation:'The charged object induces charge separation. The nearer side becomes oppositely charged, causing attraction.' },
+  { text:'Two objects with opposite net charges are brought near each other. What is the force?', options:['Attraction','Repulsion','No force','Always random'], answer:0, explanation:'Opposite net charges attract.' }
+];
+
+let activeTab = 'rules';
+let animationTime = 0;
+let lastTimestamp = performance.now();
+let atomOffset = 0;
+let atomVelocity = 0;
+let leftFrictionCharge = 0;
+let rightFrictionCharge = 0;
+let transferElectrons = [];
+let conductorMoving = false;
+let quizIndex = 0;
+let selectedAnswer = null;
+let answeredCurrent = false;
+let score = 0;
+let attempted = 0;
+
+function netAtomicCharge(protons, electrons) { return protons - electrons; }
+function stateFromCharge(q) { return q > 0 ? 'Positive' : q < 0 ? 'Negative' : 'Neutral'; }
+function signText(q) { return q > 0 ? '+' + q : String(q); }
+function chargeValue(label) { return label === 'positive' ? 1 : label === 'negative' ? -1 : 0; }
+function opposite(a, b) { return (a > 0 && b < 0) || (a < 0 && b > 0); }
+function like(a, b) { return (a > 0 && b > 0) || (a < 0 && b < 0); }
+
+function frictionResult(pairKey, strength) {
+  const n = Math.max(0, Math.round(strength));
+  const pair = pairData[pairKey];
+  if (pair.direction === 'rightToLeft') return { left:-n, right:n, moved:n, from:'right', to:'left' };
+  return { left:n, right:-n, moved:n, from:'left', to:'right' };
+}
+
+function interactionType(leftNet, rightNet) {
+  if (rightNet === 0 && leftNet !== 0) return 'induced-attraction';
+  if (opposite(leftNet, rightNet)) return 'attraction';
+  if (like(leftNet, rightNet)) return 'repulsion';
+  return 'none';
+}
+
+function forceArrowDirections(type) {
+  if (type === 'attraction' || type === 'induced-attraction') return { left:'right', right:'left' };
+  if (type === 'repulsion') return { left:'left', right:'right' };
+  return { left:'none', right:'none' };
+}
+
+function conductorSurfacePositions(count, radius, biasSide, strength) {
+  const positions = [];
+  const safeCount = Math.max(0, count);
+  for (let i = 0; i < safeCount; i++) {
+    const base = (i / safeCount) * Math.PI * 2;
+    const biasAngle = biasSide === 'left' ? Math.PI : biasSide === 'right' ? 0 : base;
+    const mix = Math.max(0, Math.min(1, strength));
+    const angle = angleMix(base, biasAngle + (i - safeCount / 2) * 0.11, mix);
+    positions.push({ x: Math.cos(angle) * radius, y: Math.sin(angle) * radius, angle });
+  }
+  return positions;
+}
+
+function angleMix(a, b, t) {
+  const x = Math.cos(a) * (1 - t) + Math.cos(b) * t;
+  const y = Math.sin(a) * (1 - t) + Math.sin(b) * t;
+  return Math.atan2(y, x);
+}
+
+function init() {
+  resizeCanvas();
+  resetFriction();
+  loadQuestion();
+  runSelfTests();
+  requestAnimationFrame(animate);
+}
+
+function setTab(tab) {
+  activeTab = tab;
+  tabs.forEach(button => button.classList.toggle('active', button.dataset.tab === tab));
+  Object.keys(panels).forEach(key => panels[key].style.display = key === tab ? 'block' : 'none');
+  if (tab === 'rules') teachingNote.textContent = 'These rules are the non-negotiable physics constraints used by the simulation.';
+  if (tab === 'atom') teachingNote.textContent = 'Change protons and electrons. Net charge = protons − electrons. In a uniform field, positive ions move toward the negative plate and negative ions move toward the positive plate.';
+  if (tab === 'friction') teachingNote.textContent = 'Rubbing transfers electrons only. The object gaining electrons becomes negative; the other becomes positive.';
+  if (tab === 'conductors') teachingNote.textContent = 'Electrons redistribute over the conductor surface. Positive ions remain fixed inside the metal lattice.';
+  if (tab === 'quiz') teachingNote.textContent = 'Answer the questions using the rules and simulations.';
+  updateLabels();
+  draw();
+}
+
+function animate(timestamp) {
+  const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+  lastTimestamp = timestamp;
+  animationTime += dt;
+  updateAtomMotion(dt);
+  updateTransfers(dt);
+  updateConductorMotion(dt);
+  updateLabels();
+  draw();
+  requestAnimationFrame(animate);
+}
+
+function updateAtomMotion(dt) {
+  if (activeTab !== 'atom') return;
+  const q = netAtomicCharge(Number(protonSlider.value), Number(electronSlider.value));
+  if (fieldSelect.value === 'on') {
+    atomVelocity += q * 16 * dt;
+    atomVelocity *= 0.98;
+    atomOffset += atomVelocity * dt;
+    atomOffset = Math.max(-150, Math.min(150, atomOffset));
+  } else {
+    atomVelocity *= 0.90;
+    atomOffset *= 0.94;
+  }
+}
+
+function updateTransfers(dt) {
+  transferElectrons.forEach(e => {
+    e.delay -= dt;
+    if (e.delay <= 0) e.progress = Math.min(1, e.progress + dt * 0.95);
+  });
+}
+
+function updateConductorMotion(dt) {
+  if (!conductorMoving) return;
+  const current = Number(separationSlider.value);
+  if (current <= 22) { conductorMoving = false; return; }
+  separationSlider.value = String(Math.max(22, current - dt * 28));
+}
+
+function draw() {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  ctx.clearRect(0, 0, rect.width, rect.height);
+  ctx.fillStyle = '#020617';
+  ctx.fillRect(0, 0, rect.width, rect.height);
+  if (activeTab === 'rules') drawRules(rect);
+  if (activeTab === 'atom') drawAtomSimulation(rect);
+  if (activeTab === 'friction') drawFrictionSimulation(rect);
+  if (activeTab === 'conductors') drawConductorSimulation(rect);
+  if (activeTab === 'quiz') drawQuizCover(rect);
+}
+
+function drawRules(rect) {
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 22px Arial';
+  ctx.fillText('Physics guardrails before animation', 32, 52);
+  ctx.font = '15px Arial';
+  ctx.fillStyle = '#cbd5e1';
+  const lines = [
+    '1. Electrons move; protons and positive metal ions do not move in these models.',
+    '2. Charging by friction transfers electrons and conserves total charge.',
+    '3. Opposite net charges attract. Like net charges repel.',
+    '4. Neutral conductors are attracted to charged objects by induction.',
+    '5. Electrons in conductors are shown distributed around the surface, biased toward or away from the external charge.',
+    '6. Plus signs on conductors mean electron deficit, not protons flowing across the metal.'
+  ];
+  lines.forEach((line, i) => ctx.fillText(line, 36, 94 + i * 33));
+
+  const cx = rect.width * 0.42;
+  const cy = rect.height * 0.73;
+  drawCharge(cx - 120, cy, '+', '#f87171', 28);
+  drawCharge(cx + 120, cy, '−', '#38bdf8', 28);
+  drawArrow(cx - 86, cy, cx - 16, cy, '#4ade80', 'attract');
+  drawArrow(cx + 86, cy, cx + 16, cy, '#4ade80', '');
+  ctx.fillStyle = '#dbeafe';
+  ctx.font = 'bold 15px Arial';
+  ctx.fillText('Force arrows must match the physics.', cx - 130, cy + 68);
+}
+
+function drawAtomSimulation(rect) {
+  const protons = Number(protonSlider.value);
+  const electrons = Number(electronSlider.value);
+  const q = netAtomicCharge(protons, electrons);
+  const cx = rect.width * 0.50 + atomOffset;
+  const cy = rect.height * 0.50;
+  if (fieldSelect.value === 'on') drawField(rect);
+  drawAtom(cx, cy, protons, electrons, q);
+  ctx.fillStyle = q > 0 ? '#f87171' : q < 0 ? '#38bdf8' : '#4ade80';
+  ctx.font = 'bold 18px Arial';
+  ctx.fillText(`Net charge = ${signText(q)}`, 28, rect.height - 58);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '14px Arial';
+  wrapText(atomExplanation(q), 28, rect.height - 32, rect.width - 56, 18);
+}
+
+function drawField(rect) {
+  ctx.fillStyle = 'rgba(248,113,113,.12)';
+  ctx.fillRect(20, 48, 46, rect.height - 96);
+  ctx.fillStyle = 'rgba(56,189,248,.12)';
+  ctx.fillRect(rect.width - 66, 48, 46, rect.height - 96);
+  ctx.strokeStyle = '#f87171'; ctx.lineWidth = 3; ctx.strokeRect(20, 48, 46, rect.height - 96);
+  ctx.strokeStyle = '#38bdf8'; ctx.strokeRect(rect.width - 66, 48, 46, rect.height - 96);
+  ctx.fillStyle = '#fecaca'; ctx.font = 'bold 30px Arial'; ctx.fillText('+', 35, 88);
+  ctx.fillStyle = '#bae6fd'; ctx.fillText('−', rect.width - 52, 88);
+  ctx.strokeStyle = 'rgba(226,232,240,.23)'; ctx.lineWidth = 1.5;
+  for (let y = 100; y < rect.height - 80; y += 42) {
+    drawArrow(84, y, rect.width - 90, y, 'rgba(226,232,240,.23)', '');
+  }
+  ctx.fillStyle = '#94a3b8'; ctx.font = '12px Arial';
+  ctx.fillText('Electric field direction is from + plate to − plate.', 86, 78);
+}
+
+function drawAtom(cx, cy, protons, electrons, q) {
+  ctx.strokeStyle = 'rgba(148,163,184,.40)';
+  ctx.lineWidth = 1.5;
+  [72, 104].forEach(r => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); });
+  ctx.fillStyle = '#111827'; ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx, cy, 42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  for (let i = 0; i < protons; i++) {
+    const angle = (i / protons) * Math.PI * 2;
+    drawCharge(cx + Math.cos(angle) * 18, cy + Math.sin(angle) * 18, '+', '#f87171', 12);
+  }
+  for (let i = 0; i < electrons; i++) {
+    const shell = i < 6 ? 72 : 104;
+    const count = i < 6 ? Math.min(electrons, 6) : Math.max(1, electrons - 6);
+    const idx = i < 6 ? i : i - 6;
+    const angle = (idx / count) * Math.PI * 2 + animationTime * (i % 2 ? -0.8 : 0.8);
+    drawCharge(cx + Math.cos(angle) * shell, cy + Math.sin(angle) * shell, '−', '#38bdf8', 10);
+  }
+  ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 13px Arial'; ctx.textAlign = 'center';
+  ctx.fillText(stateFromCharge(q), cx, cy + 5);
+  ctx.textAlign = 'left';
+}
+
+function drawFrictionSimulation(rect) {
+  const pair = pairData[pairSelect.value];
+  const leftX = rect.width * 0.28;
+  const rightX = rect.width * 0.70;
+  const y = rect.height * 0.49;
+  ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 16px Arial'; ctx.fillText('Charging by rubbing: electrons transfer only', 28, 36);
+  drawInsulator(leftX, y, pair.left, pair.leftColor, leftFrictionCharge, pair.direction === 'rightToLeft' ? 'gains electrons' : 'loses electrons');
+  drawInsulator(rightX, y, pair.right, pair.rightColor, rightFrictionCharge, pair.direction === 'rightToLeft' ? 'loses electrons' : 'gains electrons');
+  drawTransferElectrons(leftX, rightX, y, pair.direction);
+  ctx.fillStyle = '#dbeafe'; ctx.font = '14px Arial'; wrapText(pair.note + ' The plus signs show electron deficit, not protons moving.', 28, rect.height - 54, rect.width - 56, 18);
+}
+
+function drawInsulator(x, y, name, color, charge, role) {
+  ctx.fillStyle = color; ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 3;
+  roundRect(ctx, x - 78, y - 54, 156, 108, 20, true, true);
+  ctx.fillStyle = '#111827'; ctx.font = 'bold 16px Arial'; ctx.textAlign = 'center';
+  ctx.fillText(name, x, y - 20);
+  ctx.font = 'bold 22px Arial'; ctx.fillText(signText(charge), x, y + 12);
+  ctx.font = '12px Arial'; ctx.fillText(role, x, y + 40); ctx.textAlign = 'left';
+  const sign = charge < 0 ? '−' : '+';
+  const signColor = charge < 0 ? '#38bdf8' : '#f87171';
+  const count = Math.min(16, Math.abs(charge));
+  const positions = surfacePositionsOnRoundedRect(x, y, 92, 64, count);
+  positions.forEach(p => drawCharge(p.x, p.y, sign, signColor, 8));
+}
+
+function surfacePositionsOnRoundedRect(cx, cy, rx, ry, count) {
+  const result = [];
+  for (let i = 0; i < count; i++) {
+    const t = (i / Math.max(1, count)) * Math.PI * 2;
+    result.push({ x: cx + Math.cos(t) * rx, y: cy + Math.sin(t) * ry });
+  }
+  return result;
+}
+
+function drawTransferElectrons(leftX, rightX, y, direction) {
+  transferElectrons.forEach(e => {
+    if (e.delay > 0) return;
+    const fromX = direction === 'rightToLeft' ? rightX - 82 : leftX + 82;
+    const toX = direction === 'rightToLeft' ? leftX + 82 : rightX - 82;
+    const x = fromX + (toX - fromX) * e.progress;
+    const arc = -Math.sin(e.progress * Math.PI) * 70;
+    drawCharge(x, y - 86 + arc + e.offset, '−', '#38bdf8', 9);
+  });
+  const arrowColor = '#38bdf8';
+  if (direction === 'rightToLeft') drawArrow(rightX - 100, y - 100, leftX + 100, y - 100, arrowColor, 'electrons');
+  else drawArrow(leftX + 100, y - 100, rightX - 100, y - 100, arrowColor, 'electrons');
+}
+
+function drawConductorSimulation(rect) {
+  const leftNet = chargeValue(leftChargeSelect.value) * 8;
+  const rightNet = chargeValue(rightChargeSelect.value) * 5;
+  const sep = Number(separationSlider.value) / 100;
+  const leftX = rect.width * 0.24;
+  const rightX = rect.width * (0.48 + sep * 0.42);
+  const y = rect.height * 0.50;
+  const type = interactionType(leftNet, rightNet);
+  drawMetalSphere(leftX, y, 66, leftNet, true, 0);
+  drawMetalSphere(rightX, y, 84, rightNet, false, leftNet);
+  drawInteractionArrows(leftX, rightX, y, type);
+  ctx.fillStyle = '#dbeafe'; ctx.font = '14px Arial';
+  wrapText(conductorExplanation(leftNet, rightNet), 28, rect.height - 56, rect.width - 56, 18);
+}
+
+function drawMetalSphere(x, y, r, netCharge, isSource, externalCharge) {
+  const base = netCharge > 0 ? '#7f1d1d' : netCharge < 0 ? '#0c4a6e' : '#475569';
+  const grad = ctx.createRadialGradient(x - r * 0.45, y - r * 0.45, r * 0.1, x, y, r);
+  grad.addColorStop(0, '#e2e8f0'); grad.addColorStop(1, base);
+  ctx.fillStyle = grad; ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 13px Arial'; ctx.textAlign = 'center';
+  ctx.fillText(isSource ? 'charged metal sphere' : 'metal conductor', x, y - r - 18); ctx.textAlign = 'left';
+
+  drawFixedPositiveLattice(x, y, r);
+
+  const electronBase = 13;
+  const electronCount = Math.max(2, electronBase + (netCharge < 0 ? Math.abs(netCharge) : 0) - (netCharge > 0 ? Math.min(7, netCharge) : 0));
+  let electronBiasSide = 'none';
+  let electronBiasStrength = 0;
+  if (!isSource && externalCharge !== 0) {
+    electronBiasSide = externalCharge > 0 ? 'left' : 'right';
+    electronBiasStrength = 0.58;
+  }
+  if (isSource) {
+    electronBiasSide = 'none';
+    electronBiasStrength = 0;
+  }
+  conductorSurfacePositions(electronCount, r * 0.78, electronBiasSide, electronBiasStrength).forEach(p => drawCharge(x + p.x, y + p.y, '−', '#38bdf8', 7));
+
+  const deficitCount = netCharge > 0 ? Math.min(10, netCharge + 4) : (!isSource && externalCharge !== 0 ? 7 : 0);
+  let deficitSide = 'none';
+  if (!isSource && externalCharge !== 0) deficitSide = externalCharge > 0 ? 'right' : 'left';
+  conductorSurfacePositions(deficitCount, r * 0.92, deficitSide, deficitSide === 'none' ? 0 : 0.60).forEach(p => drawCharge(x + p.x, y + p.y, '+', '#f87171', 7));
+
+  ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 13px Arial'; ctx.textAlign = 'center';
+  ctx.fillText(netCharge === 0 ? 'net neutral' : `net ${signText(netCharge)}`, x, y + r + 24); ctx.textAlign = 'left';
+}
+
+function drawFixedPositiveLattice(x, y, r) {
+  const points = [];
+  for (let row = -2; row <= 2; row++) {
+    for (let col = -2; col <= 2; col++) {
+      const px = col * r * 0.20;
+      const py = row * r * 0.20;
+      if (Math.sqrt(px * px + py * py) < r * 0.56) points.push({ x: x + px, y: y + py });
+    }
+  }
+  points.forEach(p => {
+    ctx.fillStyle = 'rgba(248,113,113,.60)'; ctx.strokeStyle = 'rgba(254,202,202,.75)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#111827'; ctx.font = 'bold 9px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('+', p.x, p.y + 0.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  });
+}
+
+function drawInteractionArrows(leftX, rightX, y, type) {
+  const dirs = forceArrowDirections(type);
+  const mid = (leftX + rightX) / 2;
+  const label = type === 'induced-attraction' ? 'Attraction by induction' : type === 'attraction' ? 'Attraction' : type === 'repulsion' ? 'Repulsion' : 'No clear force';
+  const color = type === 'repulsion' ? '#f87171' : type === 'none' ? '#94a3b8' : '#4ade80';
+  ctx.fillStyle = color; ctx.font = 'bold 20px Arial'; ctx.textAlign = 'center'; ctx.fillText(label, mid, y - 120); ctx.textAlign = 'left';
+  if (dirs.left === 'right') drawArrow(leftX + 74, y - 88, mid - 18, y - 88, color, '');
+  if (dirs.right === 'left') drawArrow(rightX - 74, y - 88, mid + 18, y - 88, color, '');
+  if (dirs.left === 'left') drawArrow(mid - 18, y - 88, leftX + 74, y - 88, color, '');
+  if (dirs.right === 'right') drawArrow(mid + 18, y - 88, rightX - 74, y - 88, color, '');
+}
+
+function drawQuizCover(rect) {
+  ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 24px Arial'; ctx.fillText('Quick test', 34, 58);
+  ctx.fillStyle = '#cbd5e1'; ctx.font = '15px Arial';
+  wrapText('Use the three simulations to answer the questions. Pay special attention to the difference between electron movement and positive charge being an electron deficit.', 34, 92, rect.width - 68, 22);
+  drawCharge(rect.width * 0.30, rect.height * 0.56, '+', '#f87171', 34);
+  drawCharge(rect.width * 0.44, rect.height * 0.56, '−', '#38bdf8', 34);
+  drawArrow(rect.width * 0.34, rect.height * 0.56, rect.width * 0.39, rect.height * 0.56, '#4ade80', 'attract');
+  drawArrow(rect.width * 0.40, rect.height * 0.56, rect.width * 0.35, rect.height * 0.56, '#4ade80', '');
+}
+
+function drawCharge(x, y, sign, color, radius) {
+  ctx.fillStyle = color; ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#111827'; ctx.font = `bold ${Math.max(12, radius + 4)}px Arial`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(sign, x, y + 1); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
+function drawArrow(x1, y1, x2, y2, color, label) {
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const angle = Math.atan2(y2 - y1, x2 - x1);
+  ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - Math.cos(angle - 0.55) * 12, y2 - Math.sin(angle - 0.55) * 12); ctx.lineTo(x2 - Math.cos(angle + 0.55) * 12, y2 - Math.sin(angle + 0.55) * 12); ctx.closePath(); ctx.fill();
+  if (label) { ctx.font = 'bold 12px Arial'; ctx.fillText(label, (x1 + x2) / 2 - 20, (y1 + y2) / 2 - 8); }
+}
+
+function roundRect(context, x, y, w, h, r, fill, stroke) {
+  context.beginPath();
+  context.moveTo(x + r, y); context.lineTo(x + w - r, y); context.quadraticCurveTo(x + w, y, x + w, y + r);
+  context.lineTo(x + w, y + h - r); context.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  context.lineTo(x + r, y + h); context.quadraticCurveTo(x, y + h, x, y + h - r);
+  context.lineTo(x, y + r); context.quadraticCurveTo(x, y, x + r, y); context.closePath();
+  if (fill) context.fill(); if (stroke) context.stroke();
+}
+
+function wrapText(text, x, y, maxWidth, lineHeight) {
+  const words = text.split(' ');
+  let line = '';
+  for (const word of words) {
+    const test = line + word + ' ';
+    if (ctx.measureText(test).width > maxWidth && line !== '') { ctx.fillText(line, x, y); line = word + ' '; y += lineHeight; }
+    else line = test;
+  }
+  ctx.fillText(line, x, y);
+}
+
+function atomExplanation(q) {
+  if (q > 0) return 'Positive ion: electrons have been removed. It is attracted toward the negative plate on the right.';
+  if (q < 0) return 'Negative ion: extra electrons have been added. It is attracted toward the positive plate on the left.';
+  return 'Neutral atom: equal positive and negative charge. In this O-Level model, it has no net force in a uniform electric field.';
+}
+
+function conductorExplanation(leftNet, rightNet) {
+  if (rightNet === 0) {
+    if (leftNet > 0) return 'The positive sphere attracts mobile electrons to the near side of the neutral conductor. The near side becomes negative, so the neutral conductor is attracted.';
+    return 'The negative sphere pushes mobile electrons to the far side of the neutral conductor. The near side is left relatively positive, so the neutral conductor is attracted.';
+  }
+  if (opposite(leftNet, rightNet)) return 'The two conductors have opposite net charges, so the overall interaction is attraction.';
+  return 'The two conductors have like net charges, so the simplified O-Level interaction is repulsion.';
+}
+
+function updateLabels() {
+  const p = Number(protonSlider.value);
+  const e = Number(electronSlider.value);
+  const q = netAtomicCharge(p, e);
+  protonLabel.textContent = String(p);
+  electronLabel.textContent = String(e);
+  fieldLabel.textContent = fieldSelect.value === 'on' ? 'On' : 'Off';
+  pairLabel.textContent = pairData[pairSelect.value].label;
+  rubLabel.textContent = rubSlider.value;
+  leftChargeLabel.textContent = leftChargeSelect.value === 'positive' ? 'Positive' : 'Negative';
+  rightChargeLabel.textContent = rightChargeSelect.value.charAt(0).toUpperCase() + rightChargeSelect.value.slice(1);
+  separationLabel.textContent = `${separationSlider.value}%`;
+
+  if (activeTab === 'rules') {
+    netChargeStat.textContent = 'Rules mode'; chargeStateStat.textContent = 'Validated'; interactionStat.textContent = 'See console tests';
+  } else if (activeTab === 'atom') {
+    netChargeStat.textContent = signText(q); chargeStateStat.textContent = stateFromCharge(q); interactionStat.textContent = fieldSelect.value === 'on' ? (q === 0 ? 'No net drift' : 'Force in field') : 'Field off';
+  } else if (activeTab === 'friction') {
+    netChargeStat.textContent = `Left ${signText(leftFrictionCharge)}, Right ${signText(rightFrictionCharge)}`;
+    chargeStateStat.textContent = 'Charge conserved'; interactionStat.textContent = leftFrictionCharge || rightFrictionCharge ? 'Opposite charges' : 'Neutral';
+  } else if (activeTab === 'conductors') {
+    const leftNet = chargeValue(leftChargeSelect.value) * 8;
+    const rightNet = chargeValue(rightChargeSelect.value) * 5;
+    const type = interactionType(leftNet, rightNet);
+    netChargeStat.textContent = `Left ${signText(leftNet)}, Right ${signText(rightNet)}`;
+    chargeStateStat.textContent = rightNet === 0 ? 'Induced separation' : stateFromCharge(rightNet);
+    interactionStat.textContent = type === 'induced-attraction' ? 'Attraction by induction' : type.charAt(0).toUpperCase() + type.slice(1);
+  } else {
+    netChargeStat.textContent = 'Quiz'; chargeStateStat.textContent = 'Answering'; interactionStat.textContent = '—';
+  }
+  scoreStat.textContent = `${score} / ${attempted}`;
+}
+
+function rubOnce() {
+  const result = frictionResult(pairSelect.value, Number(rubSlider.value));
+  leftFrictionCharge += result.left;
+  rightFrictionCharge += result.right;
+  transferElectrons = [];
+  for (let i = 0; i < result.moved; i++) transferElectrons.push({ progress:0, delay:i * 0.07, offset:(i - result.moved / 2) * 7 });
+  teachingNote.textContent = pairData[pairSelect.value].note;
+}
+
+function resetFriction() { leftFrictionCharge = 0; rightFrictionCharge = 0; transferElectrons = []; updateLabels(); draw(); }
+function resetAtomMotion() { atomOffset = 0; atomVelocity = 0; }
+
+function loadQuestion() {
+  const q = quizQuestions[quizIndex];
+  selectedAnswer = null; answeredCurrent = false;
+  questionTitle.textContent = `Question ${quizIndex + 1} of ${quizQuestions.length}`;
+  questionText.textContent = q.text;
+  optionsBox.innerHTML = '';
+  feedbackBox.style.display = 'none'; feedbackBox.innerHTML = '';
+  q.options.forEach((option, index) => {
+    const button = document.createElement('button');
+    button.className = 'option';
+    button.textContent = `${String.fromCharCode(65 + index)}. ${option}`;
+    button.onclick = () => {
+      if (answeredCurrent) return;
+      selectedAnswer = index;
+      [...optionsBox.children].forEach(child => child.className = 'option');
+      button.className = 'option selected';
+    };
+    optionsBox.appendChild(button);
+  });
+}
+
+function checkAnswer() {
+  const q = quizQuestions[quizIndex];
+  if (selectedAnswer === null) { feedbackBox.style.display = 'block'; feedbackBox.innerHTML = '<strong>Choose an answer first.</strong><br>Use the simulations if needed.'; return; }
+  if (!answeredCurrent) { attempted += 1; if (selectedAnswer === q.answer) score += 1; }
+  answeredCurrent = true;
+  [...optionsBox.children].forEach((button, index) => { button.className = 'option'; if (index === q.answer) button.classList.add('correct'); if (index === selectedAnswer && index !== q.answer) button.classList.add('wrong'); });
+  feedbackBox.style.display = 'block'; feedbackBox.innerHTML = `<strong>${selectedAnswer === q.answer ? 'Correct.' : 'Not quite.'}</strong><br>${q.explanation}`;
+  updateLabels();
+}
+
+function nextQuestion() { quizIndex = (quizIndex + 1) % quizQuestions.length; loadQuestion(); }
+function restartQuiz() { quizIndex = 0; selectedAnswer = null; answeredCurrent = false; score = 0; attempted = 0; loadQuestion(); updateLabels(); }
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(rect.width * dpr);
+  canvas.height = Math.floor(rect.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+
+function runSelfTests() {
+  function assert(name, condition) { if (!condition) throw new Error('Self-test failed: ' + name); console.log('✓ ' + name); }
+  assert('neutral atom has zero net charge', netAtomicCharge(4,4) === 0);
+  assert('removing electrons makes positive ion', netAtomicCharge(4,2) === 2 && stateFromCharge(2) === 'Positive');
+  assert('adding electrons makes negative ion', netAtomicCharge(4,6) === -2 && stateFromCharge(-2) === 'Negative');
+  const f = frictionResult('balloonHair', 5);
+  assert('friction conserves charge', f.left + f.right === 0);
+  assert('balloon-hair model transfers electrons from hair to balloon', f.left < 0 && f.right > 0);
+  assert('opposite net charges attract', interactionType(5,-4) === 'attraction');
+  assert('like net charges repel', interactionType(5,4) === 'repulsion');
+  assert('charged object attracts neutral conductor by induction', interactionType(5,0) === 'induced-attraction');
+  assert('attraction arrows point toward each other', forceArrowDirections('attraction').left === 'right' && forceArrowDirections('attraction').right === 'left');
+  assert('repulsion arrows point away from each other', forceArrowDirections('repulsion').left === 'left' && forceArrowDirections('repulsion').right === 'right');
+  const leftBiased = conductorSurfacePositions(20, 50, 'left', 0.7);
+  const averageXLeft = leftBiased.reduce((sum, p) => sum + p.x, 0) / leftBiased.length;
+  assert('left-biased conductor electrons have negative average x', averageXLeft < 0);
+  const rightBiased = conductorSurfacePositions(20, 50, 'right', 0.7);
+  const averageXRight = rightBiased.reduce((sum, p) => sum + p.x, 0) / rightBiased.length;
+  assert('right-biased conductor electrons have positive average x', averageXRight > 0);
+  assert('quiz has at least six questions', quizQuestions.length >= 6);
+}
+
+tabs.forEach(button => button.addEventListener('click', () => setTab(button.dataset.tab)));
+[protonSlider, electronSlider, fieldSelect].forEach(el => el.addEventListener('input', () => { resetAtomMotion(); updateLabels(); draw(); }));
+addElectronButton.addEventListener('click', () => { electronSlider.value = String(Math.min(10, Number(electronSlider.value) + 1)); resetAtomMotion(); });
+removeElectronButton.addEventListener('click', () => { electronSlider.value = String(Math.max(0, Number(electronSlider.value) - 1)); resetAtomMotion(); });
+neutraliseAtomButton.addEventListener('click', () => { electronSlider.value = protonSlider.value; resetAtomMotion(); });
+pairSelect.addEventListener('change', resetFriction);
+rubSlider.addEventListener('input', updateLabels);
+rubButton.addEventListener('click', rubOnce);
+resetFrictionButton.addEventListener('click', resetFriction);
+[leftChargeSelect, rightChargeSelect, separationSlider].forEach(el => el.addEventListener('input', () => { updateLabels(); draw(); }));
+closerButton.addEventListener('click', () => { conductorMoving = true; });
+resetConductorButton.addEventListener('click', () => { conductorMoving = false; separationSlider.value = '50'; updateLabels(); draw(); });
+checkAnswerButton.addEventListener('click', checkAnswer);
+nextQuestionButton.addEventListener('click', nextQuestion);
+restartQuizButton.addEventListener('click', restartQuiz);
+window.addEventListener('resize', resizeCanvas);
+
+init();
+</script>
+</body>
+</html>
