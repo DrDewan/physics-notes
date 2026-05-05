@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bouncing Ball: Velocity-Time Graphs and Inelastic Collisions</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #020617;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --muted-2: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #facc15;
+      --good: #4ade80;
+      --bad: #f87171;
+      --button: #2563eb;
+      --button-2: #1e293b;
+      --shadow: rgba(0,0,0,.25);
+      --graph-bg: rgba(15,23,42,.88);
+      --note-bg: rgba(30,41,59,.86);
+    }
+
+    body[data-theme="light"] {
+      --bg: #f7ecd9;
+      --panel: #fff7eb;
+      --panel-2: #f3dfc2;
+      --border: #d1a979;
+      --text: #3b2616;
+      --muted: #654321;
+      --muted-2: #8a5a2b;
+      --accent: #b45309;
+      --accent-2: #d97706;
+      --good: #15803d;
+      --bad: #b91c1c;
+      --button: #b45309;
+      --button-2: #ead2b0;
+      --shadow: rgba(92,53,20,.18);
+      --graph-bg: rgba(255,247,235,.92);
+      --note-bg: rgba(243,223,194,.92);
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background .2s ease, color .2s ease;
+    }
+
+    .page { max-width: 1360px; margin: 0 auto; padding: 24px; }
+
+    .topbar { display: flex; justify-content: space-between; gap: 18px; align-items: start; margin-bottom: 18px; }
+
+    h1 { margin: 0 0 8px; font-size: clamp(28px, 4vw, 46px); line-height: 1.05; letter-spacing: -0.03em; }
+
+    .subtitle { margin: 0; color: var(--muted); max-width: 1000px; line-height: 1.5; }
+
+    .theme-toggle {
+      white-space: nowrap;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 10px 24px var(--shadow);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 2.25fr) minmax(360px, 0.95fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 18px 40px var(--shadow);
+    }
+
+    .main-panel { min-width: 0; }
+
+    .right-panel {
+      position: sticky;
+      top: 18px;
+      max-height: calc(100vh - 36px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--accent) var(--panel-2);
+    }
+
+    .right-panel::-webkit-scrollbar { width: 9px; }
+    .right-panel::-webkit-scrollbar-track { background: var(--panel-2); border-radius: 999px; }
+    .right-panel::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 999px; }
+
+    .canvas-wrap {
+      width: 100%;
+      aspect-ratio: 16 / 11.7;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    canvas { width: 100%; height: 100%; display: block; }
+
+    .note {
+      margin-top: 14px;
+      background: var(--note-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .scrubber-card {
+      margin-top: 14px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .button-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 18px; }
+
+    button {
+      border: 1px solid var(--button);
+      background: var(--button);
+      color: white;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    button.secondary { background: var(--button-2); border-color: var(--border); color: var(--text); }
+
+    .control { margin-bottom: 18px; }
+
+    .control-header { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-weight: 800; }
+
+    .control-header span:last-child { color: var(--accent); text-align: right; }
+
+    input[type="range"], select { width: 100%; cursor: pointer; }
+
+    select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-weight: 800;
+    }
+
+    input[type="range"] { accent-color: var(--accent); }
+
+    .stats { display: grid; gap: 8px; margin-top: 10px; }
+
+    .stat-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+
+    .stat-row span:first-child { color: var(--muted); }
+    .stat-row span:last-child { font-weight: 900; text-align: right; }
+
+    .box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin: 16px 0;
+    }
+
+    .box strong { display: block; color: var(--text); margin-bottom: 6px; }
+    .box span { color: var(--muted); line-height: 1.45; font-size: 14px; }
+
+    .pill-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+
+    .pill { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; color: var(--muted); font-size: 13px; line-height: 1.35; }
+
+    .pill strong { display: block; color: var(--text); margin-bottom: 4px; }
+
+    .legend { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; color: var(--muted); font-size: 13px; }
+
+    .legend-item { display: flex; gap: 7px; align-items: center; }
+
+    .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+
+    @media(max-width: 1040px) {
+      .layout { grid-template-columns: 1fr; }
+      .right-panel { position: static; max-height: none; overflow: visible; }
+      .pill-row { grid-template-columns: 1fr; }
+      .legend { grid-template-columns: 1fr 1fr; }
+      .topbar { flex-direction: column; }
+    }
+  </style>
+</head>
+<body data-theme="dark">
+<main class="page">
+  <div class="topbar">
+    <div>
+      <h1>Bouncing Ball: Velocity-Time Graphs and Inelastic Collisions</h1>
+      <p class="subtitle">
+        A horizontally moving bouncing ball with trace path, motion scrubber, taller graphs, and a vertical velocity-time graph showing positive and negative velocity. Use Run for natural motion, Pause to freeze, or scrub through the motion manually.
+      </p>
+    </div>
+    <button class="theme-toggle" id="themeToggle">Light mode</button>
+  </div>
+
+  <section class="layout">
+    <div class="panel main-panel">
+      <div class="canvas-wrap"><canvas id="bounceCanvas"></canvas></div>
+
+      <div class="scrubber-card">
+        <div class="control-header"><span>Motion scrubber</span><span id="scrubLabel">0.00 s</span></div>
+        <input id="timeSlider" type="range" min="0" max="1000" step="1" value="0" />
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:#38bdf8"></span>height-time</div>
+          <div class="legend-item"><span class="dot" style="background:#4ade80"></span>vertical velocity-time</div>
+          <div class="legend-item"><span class="dot" style="background:#facc15"></span>acceleration/impulse</div>
+          <div class="legend-item"><span class="dot" style="background:#fb923c"></span>trace path</div>
+        </div>
+      </div>
+
+      <div class="note" id="teachingNote">
+        Press Run. The velocity-time graph now goes below zero when the ball is moving downward and above zero when it is moving upward after a bounce.
+      </div>
+    </div>
+
+    <aside class="panel right-panel">
+      <div class="button-row">
+        <button id="runButton">Run</button>
+        <button class="secondary" id="pauseButton">Pause</button>
+        <button class="secondary" id="resetButton">Reset</button>
+      </div>
+
+      <div class="control">
+        <div class="control-header"><span>Collision type</span><span id="modeLabel">Inelastic</span></div>
+        <select id="modeSelect">
+          <option value="inelastic">Inelastic collision</option>
+          <option value="elastic">Perfectly elastic collision</option>
+          <option value="custom">Custom coefficient</option>
+        </select>
+      </div>
+
+      <div class="control" id="restitutionControl">
+        <div class="control-header"><span>Coefficient of restitution, e</span><span id="eLabel">0.75</span></div>
+        <input id="eSlider" type="range" min="0.20" max="1.00" step="0.01" value="0.75" />
+      </div>
+
+      <div class="control">
+        <div class="control-header"><span>Initial height</span><span id="heightLabel">6.0 m</span></div>
+        <input id="heightSlider" type="range" min="1" max="10" step="0.25" value="6" />
+      </div>
+
+      <div class="control">
+        <div class="control-header"><span>Horizontal speed</span><span id="horizontalSpeedLabel">1.20 m/s</span></div>
+        <input id="horizontalSpeedSlider" type="range" min="0.2" max="3" step="0.1" value="1.2" />
+      </div>
+
+      <div class="control">
+        <div class="control-header"><span>Mass of ball</span><span id="massLabel">0.50 kg</span></div>
+        <input id="massSlider" type="range" min="0.1" max="3" step="0.1" value="0.5" />
+      </div>
+
+      <div class="control">
+        <div class="control-header"><span>Number of bounces shown</span><span id="bounceCountLabel">6</span></div>
+        <input id="bounceCountSlider" type="range" min="1" max="8" step="1" value="6" />
+      </div>
+
+      <div class="stats">
+        <div class="stat-row"><span>Time</span><span id="timeStat">0.00 s</span></div>
+        <div class="stat-row"><span>Horizontal displacement</span><span id="xStat">0.00 m</span></div>
+        <div class="stat-row"><span>Vertical displacement / height</span><span id="heightStat">6.00 m</span></div>
+        <div class="stat-row"><span>Vertical velocity</span><span id="velocityStat">0.00 m/s</span></div>
+        <div class="stat-row"><span>Horizontal velocity</span><span id="vxStat">1.20 m/s</span></div>
+        <div class="stat-row"><span>Total speed</span><span id="speedStat">1.20 m/s</span></div>
+        <div class="stat-row"><span>Vertical acceleration</span><span id="accStat">−9.80 m/s²</span></div>
+        <div class="stat-row"><span>Horizontal momentum</span><span id="pxStat">0.60 kg m/s</span></div>
+        <div class="stat-row"><span>Vertical momentum</span><span id="momentumStat">0.00 kg m/s</span></div>
+        <div class="stat-row"><span>Kinetic energy</span><span id="keStat">0.00 J</span></div>
+        <div class="stat-row"><span>Potential energy</span><span id="peStat">29.40 J</span></div>
+        <div class="stat-row"><span>Total mechanical energy</span><span id="energyStat">29.40 J</span></div>
+        <div class="stat-row"><span>Current bounce</span><span id="bounceStat">0</span></div>
+        <div class="stat-row"><span>Last speed of approach</span><span id="approachStat">—</span></div>
+        <div class="stat-row"><span>Last speed of separation</span><span id="separationStat">—</span></div>
+        <div class="stat-row"><span>Energy lost at last bounce</span><span id="lossStat">—</span></div>
+      </div>
+
+      <div class="box">
+        <strong>Collision rule used</strong>
+        <span>At impact, the vertical downward speed just before collision is the speed of approach. After impact, the vertical upward speed is the speed of separation. e = separation speed / approach speed.</span>
+      </div>
+
+      <div class="box">
+        <strong>Velocity-time graph</strong>
+        <span>Upward velocity is positive. Downward velocity is negative. At impact, velocity jumps from negative to positive because the floor gives the ball an upward impulse.</span>
+      </div>
+
+      <div class="pill-row">
+        <div class="pill"><strong>Elastic</strong>e = 1. No vertical mechanical energy is lost at the bounce, so the height repeats.</div>
+        <div class="pill"><strong>Inelastic</strong>e &lt; 1. Some kinetic energy is lost at impact, so each bounce is lower.</div>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<script>
+'use strict';
+
+const canvas = document.getElementById('bounceCanvas');
+const ctx = canvas.getContext('2d');
+
+const runButton = document.getElementById('runButton');
+const pauseButton = document.getElementById('pauseButton');
+const resetButton = document.getElementById('resetButton');
+const themeToggle = document.getElementById('themeToggle');
+const modeSelect = document.getElementById('modeSelect');
+const eSlider = document.getElementById('eSlider');
+const restitutionControl = document.getElementById('restitutionControl');
+const heightSlider = document.getElementById('heightSlider');
+const horizontalSpeedSlider = document.getElementById('horizontalSpeedSlider');
+const massSlider = document.getElementById('massSlider');
+const bounceCountSlider = document.getElementById('bounceCountSlider');
+const timeSlider = document.getElementById('timeSlider');
+
+const labels = {
+  mode: document.getElementById('modeLabel'), e: document.getElementById('eLabel'), height: document.getElementById('heightLabel'),
+  horizontalSpeed: document.getElementById('horizontalSpeedLabel'), mass: document.getElementById('massLabel'), bounceCount: document.getElementById('bounceCountLabel'),
+  scrub: document.getElementById('scrubLabel'), note: document.getElementById('teachingNote'), time: document.getElementById('timeStat'),
+  x: document.getElementById('xStat'), heightStat: document.getElementById('heightStat'), velocity: document.getElementById('velocityStat'),
+  vx: document.getElementById('vxStat'), speed: document.getElementById('speedStat'), acc: document.getElementById('accStat'),
+  px: document.getElementById('pxStat'), momentum: document.getElementById('momentumStat'), ke: document.getElementById('keStat'),
+  pe: document.getElementById('peStat'), energy: document.getElementById('energyStat'), bounce: document.getElementById('bounceStat'),
+  approach: document.getElementById('approachStat'), separation: document.getElementById('separationStat'), loss: document.getElementById('lossStat')
+};
+
+const G = 9.8;
+const EPS = 1e-9;
+let running = false;
+let paused = false;
+let currentTime = 0;
+let lastTimestamp = performance.now();
+let timeline = buildTimeline(getParams());
+
+function cssVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+function bodyIsLight() { return document.body.dataset.theme === 'light'; }
+
+function getCoefficient() {
+  if (modeSelect.value === 'elastic') return 1;
+  if (modeSelect.value === 'inelastic') return 0.75;
+  return Number(eSlider.value);
+}
+
+function getParams() {
+  return { e: getCoefficient(), h0: Number(heightSlider.value), vx: Number(horizontalSpeedSlider.value), mass: Number(massSlider.value), bounceCount: Number(bounceCountSlider.value), g: G };
+}
+
+function buildTimeline(params) {
+  const events = [];
+  const samples = [];
+  let t = 0;
+  let h = params.h0;
+  let vUpAfterBounce = null;
+  let verticalEnergyAfterBounce = params.mass * params.g * params.h0;
+
+  const firstFallDuration = Math.sqrt((2 * h) / params.g);
+  events.push({ type: 'fall', startTime: t, duration: firstFallDuration, y0: h, v0: 0, bounceIndex: 0, verticalEnergy: verticalEnergyAfterBounce });
+  t += firstFallDuration;
+
+  let approach = Math.sqrt(2 * params.g * h);
+  let separation = params.e * approach;
+  let loss = 0.5 * params.mass * approach * approach * (1 - params.e * params.e);
+  events.push({ type: 'impact', time: t, bounceIndex: 1, approach, separation, loss, energyBefore: verticalEnergyAfterBounce, energyAfter: verticalEnergyAfterBounce - loss });
+  verticalEnergyAfterBounce -= loss;
+  vUpAfterBounce = separation;
+
+  for (let b = 1; b < params.bounceCount; b++) {
+    if (vUpAfterBounce < 0.05) break;
+    const flightDuration = (2 * vUpAfterBounce) / params.g;
+    events.push({ type: 'flight', startTime: t, duration: flightDuration, y0: 0, v0: vUpAfterBounce, bounceIndex: b, verticalEnergy: verticalEnergyAfterBounce });
+    t += flightDuration;
+
+    approach = vUpAfterBounce;
+    separation = params.e * approach;
+    loss = 0.5 * params.mass * approach * approach * (1 - params.e * params.e);
+    events.push({ type: 'impact', time: t, bounceIndex: b + 1, approach, separation, loss, energyBefore: verticalEnergyAfterBounce, energyAfter: verticalEnergyAfterBounce - loss });
+    verticalEnergyAfterBounce -= loss;
+    vUpAfterBounce = separation;
+  }
+
+  const endTime = Math.max(t, 0.01);
+  const n = 1200;
+  for (let i = 0; i <= n; i++) {
+    const sampleTime = (endTime * i) / n;
+    samples.push(stateAt(events, sampleTime, params));
+  }
+
+  return { events, samples, endTime, totalX: params.vx * endTime };
+}
+
+function stateAt(events, time, params) {
+  let lastImpact = null;
+  let currentFlight = null;
+
+  for (const ev of events) {
+    if (ev.type === 'impact' && ev.time <= time + EPS) lastImpact = ev;
+    if ((ev.type === 'fall' || ev.type === 'flight') && time >= ev.startTime - EPS && time <= ev.startTime + ev.duration + EPS) {
+      currentFlight = ev;
+      break;
+    }
+  }
+
+  const x = params.vx * time;
+
+  if (!currentFlight) {
+    const finalImpact = [...events].reverse().find(ev => ev.type === 'impact');
+    return { t: time, x, y: 0, vx: params.vx, vy: 0, speed: Math.abs(params.vx), a: 0, impulse: false, bounceIndex: finalImpact ? finalImpact.bounceIndex : 0, lastImpact: finalImpact || null, flight: null };
+  }
+
+  const dt = Math.max(0, time - currentFlight.startTime);
+  let y = currentFlight.y0 + currentFlight.v0 * dt - 0.5 * params.g * dt * dt;
+  let vy = currentFlight.v0 - params.g * dt;
+  if (y < 0 && y > -1e-5) y = 0;
+  if (y < 0) y = 0;
+
+  const nearImpact = events.some(ev => ev.type === 'impact' && Math.abs(ev.time - time) < 0.025);
+  const speed = Math.sqrt(params.vx * params.vx + vy * vy);
+
+  return { t: time, x, y, vx: params.vx, vy, speed, a: nearImpact ? null : -params.g, impulse: nearImpact, bounceIndex: currentFlight.bounceIndex, lastImpact, flight: currentFlight };
+}
+
+function run() { running = true; paused = false; pauseButton.textContent = 'Pause'; if (currentTime >= timeline.endTime) currentTime = 0; lastTimestamp = performance.now(); }
+function pause() { paused = !paused; pauseButton.textContent = paused ? 'Resume' : 'Pause'; }
+function reset() { running = false; paused = false; pauseButton.textContent = 'Pause'; currentTime = 0; rebuild(); }
+
+function rebuild() { timeline = buildTimeline(getParams()); currentTime = Math.min(currentTime, timeline.endTime); updateSliderFromTime(); updateLabels(); draw(); }
+
+function animate(timestamp) {
+  const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+  lastTimestamp = timestamp;
+  if (running && !paused) {
+    currentTime += dt;
+    if (currentTime >= timeline.endTime) { currentTime = timeline.endTime; running = false; }
+  }
+  updateSliderFromTime(); updateLabels(); draw(); requestAnimationFrame(animate);
+}
+
+function updateSliderFromTime() { timeSlider.value = timeline.endTime <= 0 ? '0' : String(Math.round((currentTime / timeline.endTime) * 1000)); }
+function setTimeFromSlider() { running = false; currentTime = (Number(timeSlider.value) / 1000) * timeline.endTime; updateLabels(); draw(); }
+
+function draw() {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  ctx.clearRect(0, 0, rect.width, rect.height);
+  ctx.fillStyle = cssVar('--panel-2');
+  ctx.fillRect(0, 0, rect.width, rect.height);
+  const params = getParams();
+  const state = stateAt(timeline.events, currentTime, params);
+  drawBounceScene(rect, state, params);
+  drawGraphs(rect, state, params);
+}
+
+function drawBounceScene(rect, state, params) {
+  const sceneX = rect.width * 0.055;
+  const sceneY = rect.height * 0.045;
+  const sceneW = rect.width * 0.89;
+  const sceneH = rect.height * 0.31;
+  const groundY = sceneY + sceneH - 24;
+  const topY = sceneY + 20;
+  const maxHeight = Math.max(params.h0, 1);
+  const maxX = Math.max(timeline.totalX, 1);
+  const ballX = mapValue(state.x, 0, maxX, sceneX + 74, sceneX + sceneW - 48);
+  const ballY = mapValue(state.y, 0, maxHeight, groundY, topY);
+  const radius = 17;
+
+  ctx.fillStyle = bodyIsLight() ? 'rgba(255,247,235,.72)' : 'rgba(15,23,42,.86)';
+  roundRect(ctx, sceneX, sceneY, sceneW, sceneH, 18, true, false);
+
+  drawHeightGrid(sceneX, sceneW, groundY, topY, maxHeight);
+  drawTracePath(sceneX, sceneW, groundY, topY, maxHeight, maxX);
+  drawGround(sceneX, sceneW, groundY);
+  drawBounceHeightMarkers(sceneX, sceneW, groundY, topY, maxHeight, maxX, params);
+
+  const shadowScale = clamp(1 - state.y / maxHeight, 0.18, 1);
+  ctx.fillStyle = bodyIsLight() ? `rgba(80,44,18,${0.08 + shadowScale * 0.24})` : `rgba(0,0,0,${0.15 + shadowScale * 0.30})`;
+  ctx.beginPath();
+  ctx.ellipse(ballX, groundY + 8, 30 * shadowScale, 7 * shadowScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Solid flat ball: no 3D gradient or shaded sphere effect.
+  ctx.fillStyle = '#facc15';
+  ctx.strokeStyle = bodyIsLight() ? '#78350f' : '#fff7ed';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(ballX, ballY, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  drawVelocityVector(ballX + 30, ballY, state.vx, state.vy);
+
+  if (state.impulse) {
+    ctx.strokeStyle = '#f87171';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(ballX, groundY - radius, 34 + Math.sin(Date.now() / 60) * 4, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#f87171';
+    ctx.font = 'bold 15px Arial';
+    ctx.fillText('collision impulse', ballX + 48, groundY - 24);
+  }
+
+  ctx.fillStyle = cssVar('--text');
+  ctx.font = 'bold 15px Arial';
+  ctx.fillText(`x = ${state.x.toFixed(2)} m`, sceneX + sceneW - 190, sceneY + 24);
+  ctx.fillText(`height = ${state.y.toFixed(2)} m`, sceneX + sceneW - 190, sceneY + 46);
+}
+
+function drawHeightGrid(sceneX, sceneW, groundY, topY, maxHeight) {
+  ctx.strokeStyle = cssVar('--border');
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(sceneX + 34, topY); ctx.lineTo(sceneX + 34, groundY); ctx.stroke();
+  for (let i = 0; i <= 4; i++) {
+    const h = (maxHeight * i) / 4;
+    const y = mapValue(h, 0, maxHeight, groundY, topY);
+    ctx.strokeStyle = bodyIsLight() ? 'rgba(138,90,43,.22)' : 'rgba(148,163,184,.25)';
+    ctx.beginPath(); ctx.moveTo(sceneX + 30, y); ctx.lineTo(sceneX + sceneW - 30, y); ctx.stroke();
+    ctx.fillStyle = cssVar('--muted-2'); ctx.font = '11px Arial'; ctx.fillText(`${h.toFixed(1)} m`, sceneX + 40, y + 4);
+  }
+}
+
+function drawTracePath(sceneX, sceneW, groundY, topY, maxHeight, maxX) {
+  const plotLeft = sceneX + 74;
+  const plotRight = sceneX + sceneW - 48;
+  ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.92; ctx.beginPath();
+  timeline.samples.forEach((point, i) => {
+    const px = mapValue(point.x, 0, maxX, plotLeft, plotRight);
+    const py = mapValue(point.y, 0, maxHeight, groundY, topY);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  });
+  ctx.stroke(); ctx.globalAlpha = 1;
+
+  ctx.strokeStyle = bodyIsLight() ? 'rgba(180,83,9,.22)' : 'rgba(251,146,60,.22)'; ctx.lineWidth = 5; ctx.beginPath();
+  timeline.samples.filter(p => p.t <= currentTime).forEach((point, i) => {
+    const px = mapValue(point.x, 0, maxX, plotLeft, plotRight);
+    const py = mapValue(point.y, 0, maxHeight, groundY, topY);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  });
+  ctx.stroke();
+}
+
+function drawGround(sceneX, sceneW, groundY) {
+  ctx.strokeStyle = cssVar('--muted-2'); ctx.lineWidth = 5; ctx.beginPath();
+  ctx.moveTo(sceneX + 30, groundY); ctx.lineTo(sceneX + sceneW - 30, groundY); ctx.stroke();
+  ctx.strokeStyle = bodyIsLight() ? 'rgba(138,90,43,.28)' : 'rgba(148,163,184,.28)'; ctx.lineWidth = 1;
+  for (let x = sceneX + 34; x < sceneX + sceneW - 30; x += 20) {
+    ctx.beginPath(); ctx.moveTo(x, groundY); ctx.lineTo(x - 10, groundY + 12); ctx.stroke();
+  }
+}
+
+function drawBounceHeightMarkers(sceneX, sceneW, groundY, topY, maxHeight, maxX, params) {
+  timeline.events.filter(ev => ev.type === 'impact').forEach((impact, i) => {
+    if (i >= 8) return;
+    const bounceHeight = (impact.separation * impact.separation) / (2 * params.g);
+    const y = mapValue(bounceHeight, 0, maxHeight, groundY, topY);
+    const x = mapValue(impact.time * params.vx, 0, maxX, sceneX + 74, sceneX + sceneW - 48);
+    ctx.strokeStyle = bodyIsLight() ? 'rgba(180,83,9,.35)' : 'rgba(56,189,248,.24)';
+    ctx.setLineDash([5,5]); ctx.beginPath(); ctx.moveTo(Math.max(sceneX + 50, x - 28), y); ctx.lineTo(Math.min(sceneX + sceneW - 42, x + 45), y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = cssVar('--accent'); ctx.font = '10px Arial'; ctx.fillText(`h${i+1}`, x + 6, y - 4);
+  });
+}
+
+function drawVelocityVector(x, y, vx, vy) {
+  const scale = 7;
+  const dx = clamp(vx * scale, -90, 90);
+  const dy = clamp(-vy * scale, -115, 115);
+  if (Math.sqrt(dx * dx + dy * dy) < 4) return;
+  ctx.strokeStyle = vy > 0 ? '#4ade80' : '#f87171';
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + dx, y + dy); ctx.stroke();
+  const angle = Math.atan2(dy, dx);
+  ctx.beginPath();
+  ctx.moveTo(x + dx, y + dy);
+  ctx.lineTo(x + dx - Math.cos(angle - 0.55) * 12, y + dy - Math.sin(angle - 0.55) * 12);
+  ctx.lineTo(x + dx - Math.cos(angle + 0.55) * 12, y + dy - Math.sin(angle + 0.55) * 12);
+  ctx.closePath(); ctx.fill();
+}
+
+function drawGraphs(rect, state, params) {
+  const graphY = rect.height * 0.405;
+  const graphH = rect.height * 0.165;
+  const graphGap = rect.height * 0.032;
+  const graphX = rect.width * 0.07;
+  const graphW = rect.width * 0.86;
+  drawHeightGraph(graphX, graphY, graphW, graphH, state.t, params);
+  drawVelocityGraph(graphX, graphY + graphH + graphGap, graphW, graphH, state.t);
+  drawAccelerationGraph(graphX, graphY + 2 * (graphH + graphGap), graphW, graphH, state.t);
+}
+
+function drawHeightGraph(x, y, w, h, currentT, params) {
+  drawGraphBase(x, y, w, h, 'Displacement-time graph: vertical height above floor', 'height / m');
+  const plot = getPlotBox(x, y, w, h);
+  drawGrid(plot);
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.beginPath();
+  timeline.samples.forEach((point, i) => {
+    const px = mapValue(point.t, 0, timeline.endTime, plot.x, plot.x + plot.w);
+    const py = mapValue(point.y, 0, params.h0, plot.y + plot.h, plot.y);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  });
+  ctx.stroke();
+  drawImpactMarkers(plot); drawGraphPlayhead(plot, currentT);
+  ctx.fillStyle = cssVar('--muted-2'); ctx.font = '10px Arial'; ctx.fillText(`${params.h0.toFixed(1)}`, x + 21, plot.y + 4); ctx.fillText('0', x + 36, plot.y + plot.h);
+}
+
+function drawVelocityGraph(x, y, w, h, currentT) {
+  drawGraphBase(x, y, w, h, 'Velocity-time graph: vertical velocity', 'vᵧ / m s⁻¹');
+  const plot = getPlotBox(x, y, w, h);
+  drawGrid(plot);
+  const maxAbsV = Math.max(1, ...timeline.samples.map(p => Math.abs(p.vy)));
+  const zeroY = mapValue(0, -maxAbsV, maxAbsV, plot.y + plot.h, plot.y);
+  ctx.strokeStyle = bodyIsLight() ? 'rgba(101,67,33,.55)' : 'rgba(248,250,252,.42)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(plot.x, zeroY); ctx.lineTo(plot.x + plot.w, zeroY); ctx.stroke();
+
+  ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2.5; ctx.beginPath();
+  timeline.samples.forEach((point, i) => {
+    const px = mapValue(point.t, 0, timeline.endTime, plot.x, plot.x + plot.w);
+    const py = mapValue(point.vy, -maxAbsV, maxAbsV, plot.y + plot.h, plot.y);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  });
+  ctx.stroke();
+
+  drawImpactVelocityJumps(plot, maxAbsV);
+  drawImpactMarkers(plot); drawGraphPlayhead(plot, currentT);
+  ctx.fillStyle = cssVar('--muted-2'); ctx.font = '10px Arial';
+  ctx.fillText(`+${maxAbsV.toFixed(1)}`, x + 18, plot.y + 4);
+  ctx.fillText('0', x + 38, zeroY + 3);
+  ctx.fillText(`−${maxAbsV.toFixed(1)}`, x + 18, plot.y + plot.h);
+}
+
+function drawImpactVelocityJumps(plot, maxAbsV) {
+  const params = getParams();
+  timeline.events.filter(ev => ev.type === 'impact').forEach(ev => {
+    const px = mapValue(ev.time, 0, timeline.endTime, plot.x, plot.x + plot.w);
+    const beforeY = mapValue(-ev.approach, -maxAbsV, maxAbsV, plot.y + plot.h, plot.y);
+    const afterY = mapValue(ev.separation, -maxAbsV, maxAbsV, plot.y + plot.h, plot.y);
+    ctx.strokeStyle = '#f87171'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(px, beforeY); ctx.lineTo(px, afterY); ctx.stroke();
+  });
+}
+
+function drawAccelerationGraph(x, y, w, h, currentT) {
+  drawGraphBase(x, y, w, h, 'Acceleration-time graph: vertical free fall plus collision impulses', 'aᵧ / m s⁻²');
+  const plot = getPlotBox(x, y, w, h);
+  drawGrid(plot);
+  const zeroY = plot.y + plot.h * 0.20;
+  const gY = plot.y + plot.h * 0.76;
+  ctx.strokeStyle = bodyIsLight() ? 'rgba(138,90,43,.25)' : 'rgba(148,163,184,.22)';
+  ctx.beginPath(); ctx.moveTo(plot.x, zeroY); ctx.lineTo(plot.x + plot.w, zeroY); ctx.stroke();
+  ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(plot.x, gY); ctx.lineTo(plot.x + plot.w, gY); ctx.stroke();
+  timeline.events.filter(ev => ev.type === 'impact').forEach(ev => {
+    const px = mapValue(ev.time, 0, timeline.endTime, plot.x, plot.x + plot.w);
+    ctx.strokeStyle = '#f87171'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(px, gY); ctx.lineTo(px, plot.y + 4); ctx.stroke();
+    ctx.fillStyle = '#f87171'; ctx.beginPath(); ctx.moveTo(px, plot.y + 4); ctx.lineTo(px - 5, plot.y + 14); ctx.lineTo(px + 5, plot.y + 14); ctx.closePath(); ctx.fill();
+  });
+  drawGraphPlayhead(plot, currentT);
+  ctx.fillStyle = cssVar('--muted-2'); ctx.font = '10px Arial'; ctx.fillText('0', x + 38, zeroY + 3); ctx.fillText('−g', x + 30, gY + 3);
+}
+
+function drawGraphBase(x, y, w, h, title, yLabel) {
+  ctx.fillStyle = cssVar('--graph-bg'); ctx.strokeStyle = cssVar('--border'); ctx.lineWidth = 1;
+  ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h);
+  ctx.fillStyle = cssVar('--text'); ctx.font = 'bold 12px Arial'; ctx.fillText(title, x + 8, y + 15);
+  ctx.fillStyle = cssVar('--muted-2'); ctx.font = '10px Arial'; ctx.fillText(yLabel, x + 8, y + 29); ctx.fillText('time', x + w - 30, y + h - 7);
+}
+
+function getPlotBox(x, y, w, h) { return { x: x + 58, y: y + 28, w: w - 72, h: h - 40 }; }
+
+function drawGrid(plot) {
+  ctx.strokeStyle = bodyIsLight() ? 'rgba(138,90,43,.18)' : 'rgba(148,163,184,.18)'; ctx.lineWidth = 1;
+  for (let i = 1; i < 5; i++) {
+    const gx = plot.x + (plot.w * i) / 5;
+    ctx.beginPath(); ctx.moveTo(gx, plot.y); ctx.lineTo(gx, plot.y + plot.h); ctx.stroke();
+  }
+}
+
+function drawImpactMarkers(plot) {
+  timeline.events.filter(ev => ev.type === 'impact').forEach(ev => {
+    const px = mapValue(ev.time, 0, timeline.endTime, plot.x, plot.x + plot.w);
+    ctx.strokeStyle = bodyIsLight() ? 'rgba(185,28,28,.32)' : 'rgba(248,113,113,.35)'; ctx.lineWidth = 1.5; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(px, plot.y); ctx.lineTo(px, plot.y + plot.h); ctx.stroke(); ctx.setLineDash([]);
+  });
+}
+
+function drawGraphPlayhead(plot, t) {
+  const px = mapValue(t, 0, timeline.endTime, plot.x, plot.x + plot.w);
+  ctx.strokeStyle = cssVar('--text'); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(px, plot.y); ctx.lineTo(px, plot.y + plot.h); ctx.stroke();
+}
+
+function updateLabels() {
+  const params = getParams();
+  const state = stateAt(timeline.events, currentTime, params);
+  const m = params.mass;
+  const verticalKE = 0.5 * m * state.vy * state.vy;
+  const horizontalKE = 0.5 * m * state.vx * state.vx;
+  const ke = verticalKE + horizontalKE;
+  const pe = m * params.g * state.y;
+  const total = ke + pe;
+  const py = m * state.vy;
+  const px = m * state.vx;
+  const lastImpact = state.lastImpact;
+
+  labels.mode.textContent = modeSelect.value === 'elastic' ? 'Elastic' : modeSelect.value === 'inelastic' ? 'Inelastic' : 'Custom';
+  labels.e.textContent = params.e.toFixed(2);
+  labels.height.textContent = `${params.h0.toFixed(1)} m`;
+  labels.horizontalSpeed.textContent = `${params.vx.toFixed(2)} m/s`;
+  labels.mass.textContent = `${params.mass.toFixed(2)} kg`;
+  labels.bounceCount.textContent = String(params.bounceCount);
+  labels.scrub.textContent = `${currentTime.toFixed(2)} s / ${timeline.endTime.toFixed(2)} s`;
+  labels.time.textContent = `${state.t.toFixed(2)} s`;
+  labels.x.textContent = `${state.x.toFixed(2)} m`;
+  labels.heightStat.textContent = `${state.y.toFixed(2)} m`;
+  labels.velocity.textContent = `${state.vy.toFixed(2)} m/s`;
+  labels.vx.textContent = `${state.vx.toFixed(2)} m/s`;
+  labels.speed.textContent = `${state.speed.toFixed(2)} m/s`;
+  labels.acc.textContent = state.impulse ? 'collision impulse' : `${state.a.toFixed(2)} m/s²`;
+  labels.px.textContent = `${px.toFixed(2)} kg m/s`;
+  labels.momentum.textContent = `${py.toFixed(2)} kg m/s`;
+  labels.ke.textContent = `${ke.toFixed(2)} J`;
+  labels.pe.textContent = `${pe.toFixed(2)} J`;
+  labels.energy.textContent = `${total.toFixed(2)} J`;
+  labels.bounce.textContent = String(state.bounceIndex);
+  labels.approach.textContent = lastImpact ? `${lastImpact.approach.toFixed(2)} m/s` : '—';
+  labels.separation.textContent = lastImpact ? `${lastImpact.separation.toFixed(2)} m/s` : '—';
+  labels.loss.textContent = lastImpact ? `${lastImpact.loss.toFixed(2)} J` : '—';
+  restitutionControl.style.display = modeSelect.value === 'custom' ? 'block' : 'none';
+
+  if (params.e === 1) labels.note.textContent = 'Perfectly elastic collision: vertical velocity jumps from negative to equally positive at each bounce, so the height repeats.';
+  else if (state.impulse) labels.note.textContent = 'At impact, the velocity-time graph jumps upward. Since e < 1, the positive velocity after impact is smaller than the negative velocity before impact.';
+  else labels.note.textContent = 'The middle graph is now vertical velocity-time: above zero means upward motion; below zero means downward motion.';
+}
+
+function mapValue(value, inMin, inMax, outMin, outMax) { if (Math.abs(inMax - inMin) < EPS) return (outMin + outMax) / 2; return outMin + ((value - inMin) / (inMax - inMin)) * (outMax - outMin); }
+function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+function roundRect(context, x, y, w, h, r, fill, stroke) {
+  context.beginPath();
+  context.moveTo(x + r, y); context.lineTo(x + w - r, y); context.quadraticCurveTo(x + w, y, x + w, y + r);
+  context.lineTo(x + w, y + h - r); context.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  context.lineTo(x + r, y + h); context.quadraticCurveTo(x, y + h, x, y + h - r);
+  context.lineTo(x, y + r); context.quadraticCurveTo(x, y, x + r, y); context.closePath();
+  if (fill) context.fill(); if (stroke) context.stroke();
+}
+
+function runSelfTests() {
+  function assert(name, condition) { if (!condition) throw new Error('Self-test failed: ' + name); console.log('✓ ' + name); }
+  let params = { e: 1, h0: 5, vx: 1.2, mass: 1, bounceCount: 4, g: G };
+  let built = buildTimeline(params);
+  let impacts = built.events.filter(ev => ev.type === 'impact');
+  assert('elastic collision has no vertical energy loss', impacts.every(ev => Math.abs(ev.loss) < 1e-9));
+  assert('elastic separation speed equals approach speed', impacts.every(ev => Math.abs(ev.separation - ev.approach) < 1e-9));
+  assert('horizontal position increases over time', stateAt(built.events, built.endTime, params).x > stateAt(built.events, 0, params).x);
+  assert('horizontal velocity remains constant', Math.abs(stateAt(built.events, built.endTime / 2, params).vx - params.vx) < 1e-9);
+  assert('vertical velocity becomes negative during first fall', built.samples.some(p => p.vy < -0.5));
+
+  params = { e: 0.5, h0: 8, vx: 2, mass: 2, bounceCount: 4, g: G };
+  built = buildTimeline(params);
+  impacts = built.events.filter(ev => ev.type === 'impact');
+  assert('inelastic separation speed is e times approach speed', impacts.every(ev => Math.abs(ev.separation - params.e * ev.approach) < 1e-8));
+  assert('inelastic collision loses vertical energy', impacts.every(ev => ev.loss > 0));
+  const firstImpact = impacts[0];
+  const expectedFirstLoss = 0.5 * params.mass * firstImpact.approach * firstImpact.approach * (1 - params.e * params.e);
+  assert('vertical energy loss formula is correct', Math.abs(firstImpact.loss - expectedFirstLoss) < 1e-8);
+  const s = stateAt(built.events, 0, params);
+  assert('initial state starts at initial height', Math.abs(s.y - params.h0) < 1e-9);
+  const mid = stateAt(built.events, 0.2, params);
+  assert('free-fall vertical acceleration is negative g away from collision', Math.abs(mid.a + G) < 1e-9);
+  const heights = impacts.map(ev => ev.separation * ev.separation / (2 * params.g));
+  assert('inelastic bounce heights decrease', heights.every((h, i) => i === 0 || h <= heights[i - 1] + 1e-9));
+}
+
+function handleParamChange() {
+  if (modeSelect.value === 'elastic') eSlider.value = '1.00';
+  if (modeSelect.value === 'inelastic') eSlider.value = '0.75';
+  currentTime = 0;
+  rebuild();
+}
+
+function toggleTheme() {
+  const next = document.body.dataset.theme === 'light' ? 'dark' : 'light';
+  document.body.dataset.theme = next;
+  themeToggle.textContent = next === 'light' ? 'Dark mode' : 'Light mode';
+  draw();
+}
+
+runButton.addEventListener('click', run);
+pauseButton.addEventListener('click', pause);
+resetButton.addEventListener('click', reset);
+themeToggle.addEventListener('click', toggleTheme);
+modeSelect.addEventListener('change', handleParamChange);
+eSlider.addEventListener('input', handleParamChange);
+heightSlider.addEventListener('input', handleParamChange);
+horizontalSpeedSlider.addEventListener('input', handleParamChange);
+massSlider.addEventListener('input', handleParamChange);
+bounceCountSlider.addEventListener('input', handleParamChange);
+timeSlider.addEventListener('input', setTimeFromSlider);
+window.addEventListener('resize', resizeCanvas);
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(rect.width * dpr);
+  canvas.height = Math.floor(rect.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+
+resizeCanvas();
+runSelfTests();
+rebuild();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
